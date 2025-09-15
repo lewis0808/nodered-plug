@@ -11,6 +11,7 @@
     "private": "true",
     "scripts": {
         "start": "node packages/node_modules/node-red/red.js",
+        "manager": "node lib/manager.js",
         "test": "grunt",
         "build": "grunt build",
         "dev": "grunt dev",

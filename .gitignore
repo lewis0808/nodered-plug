@@ -16,7 +16,6 @@ credentials.json
 flows*.json
 nodes/node-red-nodes/
 node_modules
-public
 locales/zz-ZZ
 nodes/core/locales/zz-ZZ
 !packages/node_modules
@@ -29,3 +28,4 @@ docs
 sync.ffs_db
 package-lock.json
 .editorconfig
+instances

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node-RED 多实例管理面板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            padding: 30px;
+            border-bottom: 2px solid #ecf0f1;
+            background: #f8f9fa;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            box-shadow: 0 4px 15px rgba(243, 156, 18, 0.3);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-left: 4px solid #3498db;
+        }
+
+        .stat-card h3 {
+            font-size: 2em;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+
+        .instances-section {
+            padding: 30px;
+        }
+
+        .instances-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .instances-header h2 {
+            color: #2c3e50;
+            font-size: 1.8em;
+        }
+
+        .instance-card {
+            background: white;
+            border: 1px solid #ecf0f1;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .instance-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .instance-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .instance-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .status.running {
+            background: #d5f4e6;
+            color: #27ae60;
+        }
+
+        .status.stopped {
+            background: #fadbd8;
+            color: #e74c3c;
+        }
+
+        .status.starting {
+            background: #fdeaa7;
+            color: #f39c12;
+        }
+
+        .instance-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-bottom: 3px;
+        }
+
+        .info-value {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .instance-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+        }
+
+        .spinner {
+            border: 3px solid #ecf0f1;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .alert-success {
+            background-color: #d5f4e6;
+            color: #27ae60;
+            border: 1px solid #27ae60;
+        }
+
+        .alert-error {
+            background-color: #fadbd8;
+            color: #e74c3c;
+            border: 1px solid #e74c3c;
+        }
+
+        .link {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .controls,
+            .instances-section {
+                padding: 20px;
+            }
+            
+            .instance-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .instance-actions {
+                justify-content: center;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Node-RED 多实例管理面板</h1>
+            <p>轻松管理您的所有Node-RED实例</p>
+        </div>
+
+        <div class="controls">
+            <div class="stats">
+                <div class="stat-card">
+                    <h3 id="totalInstances">0</h3>
+                    <p>总实例数</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="runningInstances">0</h3>
+                    <p>运行中</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="stoppedInstances">0</h3>
+                    <p>已停止</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="lastUpdate">--</h3>
+                    <p>最后更新</p>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="showCreateModal()">📱 创建新实例</button>
+            <button class="btn btn-success" onclick="refreshInstances()">🔄 刷新</button>
+            <button class="btn btn-warning" onclick="startAllInstances()">▶️ 启动全部</button>
+            <button class="btn btn-danger" onclick="stopAllInstances()">⏹️ 停止全部</button>
+        </div>
+
+        <div class="instances-section">
+            <div class="instances-header">
+                <h2>📋 实例列表</h2>
+                <span id="autoRefresh">🔄 自动刷新: 开启</span>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                正在加载实例列表...
+            </div>
+            
+            <div id="alertContainer"></div>
+            <div id="instancesList"></div>
+        </div>
+    </div>
+
+    <!-- 创建实例模态框 -->
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📱 创建新实例</h2>
+                <span class="close" onclick="closeCreateModal()">&times;</span>
+            </div>
+            <form id="createForm">
+                <div class="form-group">
+                    <label for="instanceName">实例名称 *</label>
+                    <input type="text" id="instanceName" name="name" required 
+                           placeholder="例如: production, test, my-app">
+                </div>
+                <div class="form-group">
+                    <label for="instanceDescription">描述</label>
+                    <textarea id="instanceDescription" name="description" rows="3"
+                              placeholder="简短描述这个实例的用途"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="instancePort">端口 (可选)</label>
+                    <input type="number" id="instancePort" name="port" min="1000" max="65535"
+                           placeholder="留空自动分配端口">
+                </div>
+                <button type="submit" class="btn">✨ 创建实例</button>
+                <button type="button" class="btn" onclick="closeCreateModal()">❌ 取消</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // API基础URL
+        const API_BASE = '/api';
+        
+        // 自动刷新定时器
+        let autoRefreshTimer;
+        let autoRefreshEnabled = true;
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshInstances();
+            startAutoRefresh();
+        });
+
+        // 显示创建实例模态框
+        function showCreateModal() {
+            document.getElementById('createModal').style.display = 'block';
+            document.getElementById('instanceName').focus();
+        }
+
+        // 关闭创建实例模态框
+        function closeCreateModal() {
+            document.getElementById('createModal').style.display = 'none';
+            document.getElementById('createForm').reset();
+        }
+
+        // 显示提示消息
+        function showAlert(message, type = 'success') {
+            const alertContainer = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            
+            alertContainer.appendChild(alert);
+            
+            // 3秒后自动移除提示
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.parentNode.removeChild(alert);
+                }
+            }, 3000);
+        }
+
+        // 显示加载状态
+        function showLoading(show = true) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        // API请求封装
+        async function apiRequest(url, options = {}) {
+            try {
+                const response = await fetch(API_BASE + url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+                
+                const data = await response.json();
+                
+                if (!data.success) {
+                    throw new Error(data.error || '请求失败');
+                }
+                
+                return data;
+            } catch (error) {
+                console.error('API请求失败:', error);
+                throw error;
+            }
+        }
+
+        // 刷新实例列表
+        async function refreshInstances() {
+            try {
+                showLoading(true);
+                const data = await apiRequest('/instances');
+                
+                displayInstances(data.data);
+                updateStats(data.data);
+                
+                // 更新最后更新时间
+                document.getElementById('lastUpdate').textContent = 
+                    new Date().toLocaleTimeString();
+                    
+                showLoading(false);
+            } catch (error) {
+                showLoading(false);
+                showAlert('获取实例列表失败: ' + error.message, 'error');
+            }
+        }
+
+        // 显示实例列表
+        function displayInstances(instances) {
+            const container = document.getElementById('instancesList');
+            
+            if (instances.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #7f8c8d;">
+                        <h3>🌟 还没有任何实例</h3>
+                        <p>点击"创建新实例"按钮开始创建您的第一个Node-RED实例</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = instances.map(instance => `
+                <div class="instance-card">
+                    <div class="instance-header">
+                        <div class="instance-name">🖥️ ${instance.name}</div>
+                        <div class="status ${instance.status}">${getStatusText(instance.status)}</div>
+                    </div>
+                    
+                    <div class="instance-info">
+                        <div class="info-item">
+                            <div class="info-label">端口</div>
+                            <div class="info-value">${instance.port}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">描述</div>
+                            <div class="info-value">${instance.description || '无描述'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">创建时间</div>
+                            <div class="info-value">${formatDate(instance.createdAt)}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">最后启动</div>
+                            <div class="info-value">${instance.lastStarted ? formatDate(instance.lastStarted) : '从未启动'}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="instance-actions">
+                        ${instance.status === 'running' ? 
+                            `<a href="http://localhost:${instance.port}" target="_blank" class="btn btn-small">🌐 访问编辑器</a>` : ''
+                        }
+                        ${instance.status === 'stopped' ? 
+                            `<button class="btn btn-success btn-small" onclick="startInstance('${instance.name}')">▶️ 启动</button>` :
+                            `<button class="btn btn-danger btn-small" onclick="stopInstance('${instance.name}')">⏹️ 停止</button>`
+                        }
+                        <button class="btn btn-warning btn-small" onclick="restartInstance('${instance.name}')">🔄 重启</button>
+                        <button class="btn btn-danger btn-small" onclick="deleteInstance('${instance.name}')">🗑️ 删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 更新统计信息
+        function updateStats(instances) {
+            const total = instances.length;
+            const running = instances.filter(i => i.status === 'running').length;
+            const stopped = instances.filter(i => i.status === 'stopped').length;
+            
+            document.getElementById('totalInstances').textContent = total;
+            document.getElementById('runningInstances').textContent = running;
+            document.getElementById('stoppedInstances').textContent = stopped;
+        }
+
+        // 获取状态文本
+        function getStatusText(status) {
+            const statusMap = {
+                'running': '运行中',
+                'stopped': '已停止',
+                'starting': '启动中',
+                'error': '错误'
+            };
+            return statusMap[status] || status;
+        }
+
+        // 格式化日期
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleString();
+        }
+
+        // 创建实例
+        document.getElementById('createForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const instanceData = {
+                name: formData.get('name'),
+                description: formData.get('description'),
+            };
+            
+            // 只有当用户输入了端口时才添加到请求中
+            const port = formData.get('port');
+            if (port) {
+                instanceData.port = parseInt(port);
+            }
+            
+            try {
+                await apiRequest('/instances', {
+                    method: 'POST',
+                    body: JSON.stringify(instanceData)
+                });
+                
+                showAlert(`实例 "${instanceData.name}" 创建成功!`);
+                closeCreateModal();
+                refreshInstances();
+            } catch (error) {
+                showAlert('创建实例失败: ' + error.message, 'error');
+            }
+        });
+
+        // 启动实例
+        async function startInstance(name) {
+            try {
+                await apiRequest(`/instances/${name}/start`, { method: 'POST' });
+                showAlert(`实例 "${name}" 启动成功!`);
+                refreshInstances();
+            } catch (error) {
+                showAlert(`启动实例失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 停止实例
+        async function stopInstance(name) {
+            try {
+                await apiRequest(`/instances/${name}/stop`, { method: 'POST' });
+                showAlert(`实例 "${name}" 停止成功!`);
+                refreshInstances();
+            } catch (error) {
+                showAlert(`停止实例失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 重启实例
+        async function restartInstance(name) {
+            try {
+                await apiRequest(`/instances/${name}/restart`, { method: 'POST' });
+                showAlert(`实例 "${name}" 重启成功!`);
+                refreshInstances();
+            } catch (error) {
+                showAlert(`重启实例失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 删除实例
+        async function deleteInstance(name) {
+            if (!confirm(`确定要删除实例 "${name}" 吗？\n\n这将删除实例的所有配置和数据，此操作不可恢复！`)) {
+                return;
+            }
+            
+            try {
+                await apiRequest(`/instances/${name}?deleteFiles=true`, { method: 'DELETE' });
+                showAlert(`实例 "${name}" 删除成功!`);
+                refreshInstances();
+            } catch (error) {
+                showAlert(`删除实例失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 启动所有实例
+        async function startAllInstances() {
+            try {
+                const data = await apiRequest('/instances');
+                const stoppedInstances = data.data.filter(i => i.status === 'stopped');
+                
+                if (stoppedInstances.length === 0) {
+                    showAlert('没有已停止的实例需要启动', 'error');
+                    return;
+                }
+                
+                for (const instance of stoppedInstances) {
+                    try {
+                        await apiRequest(`/instances/${instance.name}/start`, { method: 'POST' });
+                    } catch (error) {
+                        console.error(`启动实例 ${instance.name} 失败:`, error);
+                    }
+                }
+                
+                showAlert(`成功启动 ${stoppedInstances.length} 个实例!`);
+                refreshInstances();
+            } catch (error) {
+                showAlert(`批量启动失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 停止所有实例
+        async function stopAllInstances() {
+            if (!confirm('确定要停止所有运行中的实例吗？')) {
+                return;
+            }
+            
+            try {
+                const data = await apiRequest('/instances');
+                const runningInstances = data.data.filter(i => i.status === 'running');
+                
+                if (runningInstances.length === 0) {
+                    showAlert('没有运行中的实例需要停止', 'error');
+                    return;
+                }
+                
+                for (const instance of runningInstances) {
+                    try {
+                        await apiRequest(`/instances/${instance.name}/stop`, { method: 'POST' });
+                    } catch (error) {
+                        console.error(`停止实例 ${instance.name} 失败:`, error);
+                    }
+                }
+                
+                showAlert(`成功停止 ${runningInstances.length} 个实例!`);
+                refreshInstances();
+            } catch (error) {
+                showAlert(`批量停止失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 开始自动刷新
+        function startAutoRefresh() {
+            if (autoRefreshTimer) {
+                clearInterval(autoRefreshTimer);
+            }
+            
+            autoRefreshTimer = setInterval(() => {
+                if (autoRefreshEnabled) {
+                    refreshInstances();
+                }
+            }, 10000); // 每10秒刷新一次
+        }
+
+        // 切换自动刷新
+        function toggleAutoRefresh() {
+            autoRefreshEnabled = !autoRefreshEnabled;
+            document.getElementById('autoRefresh').textContent = 
+                `🔄 自动刷新: ${autoRefreshEnabled ? '开启' : '关闭'}`;
+        }
+
+        // 点击自动刷新文本切换状态
+        document.getElementById('autoRefresh').addEventListener('click', toggleAutoRefresh);
+
+        // 点击模态框外部关闭
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('createModal');
+            if (event.target === modal) {
+                closeCreateModal();
+            }
+        });
+
+        // 键盘快捷键
+        document.addEventListener('keydown', function(event) {
+            // Esc键关闭模态框
+            if (event.key === 'Escape') {
+                closeCreateModal();
+            }
+            // Ctrl+N 创建新实例
+            if (event.ctrlKey && event.key === 'n') {
+                event.preventDefault();
+                showCreateModal();
+            }
+            // F5 刷新
+            if (event.key === 'F5') {
+                event.preventDefault();
+                refreshInstances();
+            }
+        });
+    </script>
+</body>
+</html>
