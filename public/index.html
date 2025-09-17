@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Node-RED 多实例管理面板</title>
+    <title>插件客户端管理面板</title>
     <style>
         * {
             margin: 0;
@@ -365,8 +365,8 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🚀 Node-RED 多实例管理面板</h1>
-            <p>轻松管理您的所有Node-RED实例</p>
+            <h1>🚀 插件客户端管理面板</h1>
+            <!-- <p>轻松管理您的所有Node-RED实例</p> -->
         </div>
 
         <div class="controls">
@@ -390,9 +390,9 @@
             </div>
             
             <button class="btn" onclick="showCreateModal()">📱 创建新实例</button>
-            <button class="btn btn-success" onclick="refreshInstances()">🔄 刷新</button>
             <button class="btn btn-warning" onclick="startAllInstances()">▶️ 启动全部</button>
             <button class="btn btn-danger" onclick="stopAllInstances()">⏹️ 停止全部</button>
+            <button class="btn btn-success" onclick="refreshInstances()">🔄 刷新</button>
         </div>
 
         <div class="instances-section">
