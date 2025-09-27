@@ -332,3 +332,51 @@ npm test               # 运行测试
 #### **前端入口**
 - `@node-red/editor-client/src/js/main.js` - 前端应用主入口
 - `@node-red/editor-client/src/js/settings.js` - 前端设置和初始化逻辑
+
+
+
+# 需求开发
+现在呢，我已经写了一个利用C++的插件，以他来订阅OPCUA从而抛弃原来的IIOT-OPCUA插件，然后在将数据广播出去，当节点数据发生变化的时候，他会以json的格式：
+```json
+    {
+    "nodeId": "ns=2;i=1001",
+    "value": "25.6",
+    "type": "Float",
+    "timestamp": 1735308000000,
+    "status": "Good"
+    }
+```
+- 字段详细说明：
+
+| 字段        | 类型   | 说明                       | 示例                                    |
+| ----------- | ------ | -------------------------- | --------------------------------------- |
+| `nodeId`    | string | OPC UA 节点标识符          | `"ns=2;i=1001"`, `"ns=1;s=Temperature"` |
+| `value`     | string | 节点值（统一转换为字符串） | `"25.6"`, `"true"`, `"Hello"`           |
+| `type`      | string | OPC UA 数据类型            | `"Float"`, `"Boolean"`, `"String"`      |
+| `timestamp` | number | Unix 时间戳（毫秒）        | `1735308000000`                         |
+| `status`    | string | 节点状态                   | `"Good"`, `"Bad"`, `"Uncertain"`        |
+
+- 支持的数据类型转换：
+
+| OPC UA 类型  | type 字段值     | value 示例               | JS 解析建议         |
+| ------------ | --------------- | ------------------------ | ------------------- |
+| UA_BOOLEAN   | `"Boolean"`     | `"true"`, `"false"`      | `value === "true"`  |
+| UA_SBYTE     | `"SByte"`       | `"-128"`                 | `parseInt(value)`   |
+| UA_BYTE      | `"Byte"`        | `"255"`                  | `parseInt(value)`   |
+| UA_INT16     | `"Int16"`       | `"-32768"`               | `parseInt(value)`   |
+| UA_UINT16    | `"UInt16"`      | `"65535"`                | `parseInt(value)`   |
+| UA_INT32     | `"Int32"`       | `"-2147483648"`          | `parseInt(value)`   |
+| UA_UINT32    | `"UInt32"`      | `"4294967295"`           | `parseInt(value)`   |
+| UA_INT64     | `"Int64"`       | `"-9223372036854775808"` | `BigInt(value)`     |
+| UA_UINT64    | `"UInt64"`      | `"18446744073709551615"` | `BigInt(value)`     |
+| UA_FLOAT     | `"Float"`       | `"25.600000"`            | `parseFloat(value)` |
+| UA_DOUBLE    | `"Double"`      | `"25.6000000000"`        | `parseFloat(value)` |
+| UA_STRING    | `"String"`      | `"Hello World"`          | `value`             |
+| 不支持的类型 | `"Unsupported"` | `"[Unsupported Type]"`   | -                   |
+
+开发说明：
+- 请你开发一个Tagget节点：
+    - 第一页：能够填写节点需要的nodeId（可以填写多个）
+    - 第二页：连接TCP服务器的IP和端口号
+
+- /home/lewis/Desktop/work/Plug/node-red/packages/node_modules/@node-red/nodes/core/common在这个路径下开发
