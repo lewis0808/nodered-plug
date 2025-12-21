@@ -30,3 +30,4 @@ package-lock.json
 .editorconfig
 instances
 node-red-contrib-iiot-opcua
+OPCUA
